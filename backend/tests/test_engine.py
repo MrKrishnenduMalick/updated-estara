@@ -35,6 +35,19 @@ def test_language_switches_only_on_evidence() -> None:
     assert L.update(state, "Thanks, what documents do I need?") == "en"
     assert state["language_switches"] == ["hinglish", "en"]
 
+def test_bengali_stays_bengali_when_customer_uses_english_property_words() -> None:
+    state: dict = {}
+    assert L.update(state, "আমার একটা ফ্ল্যাট চাই") == "bn"
+    assert L.update(state, "budget এক কোটি টাকা") == "bn"
+    assert L.update(state, "room location ta New Town e chai") == "bn"
+    assert L.update(state, "Thanks, what documents do I need?") == "en"
+
+
+def test_bengali_written_currency_amounts_are_normalized() -> None:
+    assert "1 crore rupees" in L.canonical("আমার বাজেট এক কোটি টাকা")
+    assert "2 crore rupees" in L.canonical("দুই কোটি টাকা")
+    assert "100 rupees" in L.canonical("একশো টাকা")
+
 
 def test_canonical_amounts_and_glosses() -> None:
     assert "up to 80 lakh" in L.canonical("budget 80 lakh tak hai")
