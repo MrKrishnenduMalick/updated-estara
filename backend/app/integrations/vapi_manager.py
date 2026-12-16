@@ -503,21 +503,63 @@ class VapiManager:
                 },
                 "artifactPlan": {"recordingEnabled": cfg.recording_enabled},
             }
+            # Prepare webhook authentication before creating the assistant so its tools
+            # can be attached in the same operation.
+            await self.ensure_webhook_secret()
+            await self.db.flush()
             async with await self.client() as c:
                 a = await c.create_assistant(body)
-            row = await self.row()
-            row.assistant_id, row.assistant_name, row.updated_by = a["id"], a.get("name"), actor
-            row.options = {
-                **(row.options or {}),
-                "mode": "manage",
-                "manage_events": True,
-                "manage_prompt": True,
-            }
-            await self._mark_tools_unattached()
+                row = await self.row()
+                row.assistant_id, row.assistant_name, row.updated_by = (
+                    a["id"], a.get("name"), actor
+                )
+                row.options = {
+                    **(row.options or {}),
+                    "mode": "manage",
+                    "manage_events": True,
+                    "manage_prompt": True,
+                }
+                await self._mark_tools_unattached()
+                await self.db.flush()
+                sync_result: dict[str, Any] | None = None
+                sync_error: str | None = None
+                try:
+                    sync_cfg = await self.config()
+                    sync_result = await vapi_sync.sync(
+                        self.db, c, sync_cfg, approve_changes=False
+                    )
+                except (VapiError, IntegrationError) as exc:
+                    # Assistant creation has already succeeded. Report the incomplete
+                    # tool setup clearly so the admin can fix configuration and retry sync.
+                    sync_error = str(exc)[:500]
+            attached = (
+                sync_result.get("attached", 0)
+                if sync_result
+                else 0
+            )
+            total = len(tool_registry.names())
+            tools_ok = bool(
+                sync_result
+                and not sync_result.get("failed")
+                and all(
+                    item.get("attached")
+                    for item in (await self.db.scalars(select(VapiTool))).all()
+                    if item.name in tool_registry.names()
+                )
+                and attached >= total
+            )
             return {
-                "ok": True,
+                "ok": tools_ok,
                 "assistant": _assistant_card(a, a["id"]),
-                "next": "Run Sync tools to attach ESTARA's tools and webhook.",
+                "tools_sync": sync_result,
+                "tools_attached": attached,
+                "tools_total": total,
+                "sync_error": sync_error,
+                "next": (
+                    "Assistant created and ESTARA tools attached."
+                    if tools_ok
+                    else "Assistant created, but tool attachment needs attention. Review the sync result and run Sync tools after fixing the reported issue."
+                ),
             }
 
         return await self._run("create_assistant", actor, work)
