@@ -561,13 +561,13 @@ def canonical(text: str) -> str:
     )
     unit_pattern = r"(?:करोड़|करोड|কোটি|crores?|cr|लाख|লাখ|lakhs?|lacs?|lac)"
     t = re.sub(
-        rf"(?<![\\w{_INDIC}])({number_pattern})\\s*({unit_pattern})",
+        rf"(?<![\w{_INDIC}])({number_pattern})\s*({unit_pattern})",
         lambda m: f"{number_words[m.group(1).lower()]} "
         f"{'crore' if m.group(2).lower() in ('करोड़', 'करोड', 'কোটি', 'crore', 'crores', 'cr') else 'lakh'}",
         t,
         flags=re.I,
     )
-    t = re.sub(r"(?<![\\w{_INDIC}])एकशो?(?=\\s*(?:रुपये?|टাকা))", "100", t)
+    t = re.sub(r"(?<![\w{_INDIC}])एकशो?(?=\s*(?:रुपये?|टাকা))", "100", t)
     t = re.sub(r"(?:रुपये?|रुपया|रुपए|টাকা)(?:র)?", "rupees", t)
     # one and a half / two and a half before a money word: डेढ़, দেড়, dedh -> 1.5; ढाई, আড়াই -> 2.5
     t = re.sub(
