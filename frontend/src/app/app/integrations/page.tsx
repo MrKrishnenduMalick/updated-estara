@@ -293,7 +293,7 @@ function AssistantConfig({ s, admin }: { s: Status; admin: boolean }) {
   function save() {
     const body: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(edit)) body[k] = k === "temperature" ? Number(v) : v;
-    a.run("save", "/api/admin/integrations/vapi/assistant", { method: "PATCH", json: body }, "Vapi applied every change.").then(() => setEdit({}));
+    a.run("save", "/api/admin/integrations/vapi/assistant", { method: "PATCH", json: body }, "Vapi applied every change.").then((out) => { if (out) setEdit({}); });
   }
   return (
     <section className="card stack-s">
