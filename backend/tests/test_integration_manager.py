@@ -244,6 +244,10 @@ async def test_create_assistant_starts_with_recording_off(seeded, public_url) ->
     made = fake.assistants[out["assistant"]["id"]]
     assert made["artifactPlan"] == {"recordingEnabled": False}
     assert "estara-prompt" in made["model"]["messages"][0]["content"]
+    assert out["tools_total"] == N
+    assert out["tools_attached"] == N + 1  # ESTARA tools plus Vapi endCall
+    assert out["tools_sync"]["ok"] is True
+    assert len(made["model"]["toolIds"]) == N + 1
     assert (await m.status())["assistant"]["id"] == made["id"]
 
 
