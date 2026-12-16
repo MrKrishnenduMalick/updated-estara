@@ -535,6 +535,18 @@ def canonical(text: str) -> str:
     """Text the English rules can read. The caller's words are kept; glosses come after '¦'."""
     # Devanagari often arrives decomposed (ड + nukta): compose first so the word rules match.
     t = unicodedata.normalize("NFC", ascii_digits(text or ""))
+    # Bengali number words before Indian currency units. ASR often returns words
+    # ("এক কোটি টাকা") rather than Bengali digits ("১ কোটি টাকা").
+    bn_numbers = {"এক": 1, "দুই": 2, "দু": 2, "তিন": 3, "চার": 4,
+                  "পাঁচ": 5, "ছয়": 6, "ছয়": 6, "সাত": 7, "আট": 8,
+                  "নয়": 9, "নয়": 9, "দশ": 10}
+    t = re.sub(
+        r"(?<![ঀ-৿])(এক|দুই|দু|তিন|চার|পাঁচ|ছয়|ছয়|সাত|আট|নয়|নয়|দশ)\s*(কোটি|লাখ)",
+        lambda m: f"{bn_numbers[m.group(1)]} {'crore' if m.group(2) == 'কোটি' else 'lakh'}",
+        t,
+    )
+    t = re.sub(r"(?<![ঀ-৿])একশো?(?=\s*টাকা)", "100", t)
+    t = re.sub(r"টাকা(?:র)?", "rupees", t)
     # one and a half / two and a half before a money word: डेढ़, দেড়, dedh -> 1.5; ढाई, আড়াই -> 2.5
     t = re.sub(
         r"(?:डेढ़|डेढ|দেড়|\bdedh|\bderh)\s*(?=(?:करोड़|करोड|লাখ|लाख|কোটি|crore|cr|lakh|lac))",
@@ -566,6 +578,17 @@ def update(state: dict[str, Any], text: str) -> str:
     lang = detect(text)
     cur = state.get("language") or "en"
     if lang != cur and (is_evidence(text) or lang != "en"):
+        # English property terms inside Bengali speech must not switch the call language.
+        if cur in ("bn", "banglish") and lang == "en":
+            words = re.findall(r"[a-z']+", ascii_digits(text or "").lower())
+            english_cues = {
+                "the", "a", "an", "is", "are", "am", "do", "does", "did",
+                "what", "which", "how", "where", "when", "who", "can", "could",
+                "would", "should", "i", "we", "you", "my", "your", "to", "for",
+                "with", "and", "but", "need", "want", "looking", "please",
+            }
+            if len(words) < 4 or len(set(words) & english_cues) < 2:
+                return cur
         state["language"] = lang
         state.setdefault("language_switches", []).append(lang)
     return state.get("language") or "en"
