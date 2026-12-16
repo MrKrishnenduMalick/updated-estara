@@ -128,7 +128,10 @@ async def test_sync_holds_schema_changes_and_deletions_for_approval(seeded, publ
     fake.tools["old-1"] = {
         "id": "old-1",
         "type": "function",
-        "function": {"name": "retired_tool"},
+        "function": {
+            "name": "retired_tool",
+            "description": "Retired ESTARA tool [ESTARA-managed tool v0000000000]",
+        },
         "server": {"url": url},
     }
 
