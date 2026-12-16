@@ -191,7 +191,7 @@ function LeadView() {
           <div className="grid g3">{recs.map((r) => (
             <div key={r.property_id} className="card tight stack-s">
               <Badge tone="warm">{r.label}</Badge>
-              <Link href={`/app/property/?id=${(r as Rec & { id: string }).id}`} style={{ fontWeight: 650 }}>{r.name}</Link>
+              <Link href={`/app/property/?id=${r.property_id}`} style={{ fontWeight: 650 }}>{r.name}</Link>
               <div className="small">{r.where}, {r.price}</div>
               <div className="tiny">Fits: {r.why_it_fits.join(", ")}</div>
               <div className="tiny muted">To know: {r.limitation}</div>
