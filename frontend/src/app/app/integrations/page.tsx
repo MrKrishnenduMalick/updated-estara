@@ -283,7 +283,7 @@ function AssistantPicker({ s, admin, reload }: { s: Status; admin: boolean; relo
 
 const FIELDS: [string, string, string?][] = [
   ["name", "Assistant name"], ["model_provider", "Model provider"], ["model", "Model"], ["temperature", "Temperature", "number"],
-  ["voice_provider", "Voice provider"], ["voice_id", "Voice id"], ["transcriber_language", "Speech recognition language"],
+  ["voice_provider", "Voice provider"], ["voice_id", "Cartesia voice ID"], ["transcriber_language", "Speech recognition language"],
 ];
 
 function AssistantConfig({ s, admin }: { s: Status; admin: boolean }) {
@@ -314,7 +314,22 @@ function AssistantConfig({ s, admin }: { s: Status; admin: boolean }) {
       <div className="grid g2">
         {FIELDS.map(([k, labelText, type]) => (
           <div key={k} className="field"><label htmlFor={`f-${k}`}>{labelText}</label>
-            <input id={`f-${k}`} type={type || "text"} step={type ? "0.1" : undefined} value={val(k, c.settings[k])} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></div>
+            {k === "voice_provider" ? (
+              <select id={`f-${k}`} value={val(k, c.settings[k] || "cartesia")} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })}>
+                <option value="cartesia">Cartesia (default)</option>
+                <option value="11labs">ElevenLabs</option>
+                <option value="vapi">Vapi</option>
+                <option value="openai">OpenAI</option>
+                <option value="azure">Azure</option>
+                <option value="deepgram">Deepgram</option>
+              </select>
+            ) : (
+              <input id={`f-${k}`} type={type || "text"} step={type ? "0.1" : undefined}
+                value={val(k, c.settings[k])}
+                placeholder={k === "voice_id" ? "Paste the Cartesia voice ID from Vapi Voice Library" : undefined}
+                onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} />
+            )}
+          </div>
         ))}
         <div className="field"><label htmlFor="f-fm">First message (applied on sync)</label>
           <textarea id="f-fm" value={val("first_message", c.stored_first_message || c.first_message)} onChange={(e) => setEdit({ ...edit, first_message: e.target.value })} /></div>
