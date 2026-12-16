@@ -81,7 +81,10 @@ async def test_sync_creates_attaches_and_verifies(seeded, vapi_env) -> None:  # 
     fake.tools["old"] = {
         "id": "old",
         "type": "function",
-        "function": {"name": "retired_tool"},
+        "function": {
+            "name": "retired_tool",
+            "description": "Old ESTARA tool [ESTARA-managed tool v0000000000]",
+        },
         "server": {"url": "https://api.example.onrender.com/api/vapi/tools"},
     }
     fake.tools["foreign"] = {
@@ -100,13 +103,13 @@ async def test_sync_creates_attaches_and_verifies(seeded, vapi_env) -> None:  # 
     client = sync.VapiClient(transport=httpx.MockTransport(fake.handler))
     out = await sync.sync(seeded, client)
     assert len(out["created"]) == N >= 22
-    # Unmarked legacy/manual tools are not assumed to belong to ESTARA, even when
-    # they point at the same endpoint. Sync must never delete them.
+    # Obsolete marked ESTARA tools need approval; unmarked tools are not ours even when
+    # they point at the same endpoint.
     assert out["deleted"] == [] and "old" in fake.tools
-    assert out["needs_approval"]["delete"] == []
+    assert [x["tool"] for x in out["needs_approval"]["delete"]] == ["retired_tool"]
     approved = await sync.sync(seeded, client, approve_changes=True)
-    assert approved["deleted"] == []
-    assert {"old", "foreign", "unmanaged-same-endpoint"} <= set(fake.tools)
+    assert approved["deleted"] == ["retired_tool"] and "old" in fake.tools
+    assert {"foreign", "unmanaged-same-endpoint"} <= set(fake.tools)
     model = fake.assistant["model"]
     assert model["provider"] == "openai" and model["model"] == "gpt-4.1-mini"  # kept
     assert "tools" not in model and len(model["toolIds"]) == N + 1  # functions + endCall
