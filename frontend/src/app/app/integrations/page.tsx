@@ -71,7 +71,7 @@ function useAction(after: () => void) {
       }
       const ok = data?.ok !== false;
       setMsg({ ok, text: ok ? okText || "Done." : "Finished with problems: see the details below.", data });
-      after();
+      if (ok) after();
       return data;
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
@@ -289,7 +289,7 @@ const FIELDS: [string, string, string?][] = [
 function AssistantConfig({ s, admin }: { s: Status; admin: boolean }) {
   const cfg = useLoad<AssistantView>(s.assistant.id && s.key.set && admin ? "/api/admin/integrations/vapi/assistant" : null);
   const [edit, setEdit] = useState<Record<string, string>>({});
-  const a = useAction(() => cfg.reload());
+  const a = useAction(() => { cfg.reload(); setEdit({}); });
   if (!s.assistant.id || !s.key.set || !admin) return null;
   if (cfg.error) return <ErrorBox error={cfg.error} retry={cfg.reload} />;
   if (!cfg.data) return <Loading rows={3} />;
@@ -298,7 +298,7 @@ function AssistantConfig({ s, admin }: { s: Status; admin: boolean }) {
   function save() {
     const body: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(edit)) body[k] = k === "temperature" ? Number(v) : v;
-    a.run("save", "/api/admin/integrations/vapi/assistant", { method: "PATCH", json: body }, "Vapi applied every change.").then((out) => { if (out) setEdit({}); });
+    a.run("save", "/api/admin/integrations/vapi/assistant", { method: "PATCH", json: body }, "Vapi applied every change.");
   }
   return (
     <section className="card stack-s">
