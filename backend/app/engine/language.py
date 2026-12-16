@@ -231,11 +231,11 @@ _INPLACE: list[tuple[str, str]] = [
     (r"(\d+(?:\.\d+)?)\s*(?:किलोमीटर|किमी|কিলোমিটার|কিমি)", r"\1 km"),
     (r"(\d+(?:\.\d+)?)\s*(?:प्रतिशत|শতাংশ|percent)", r"\1 %"),
     (
-        r"(\d+(?:\.\d+)?)\s*lakh\s*(?:tak|तक|পর্যন্ত|porjonto|se zyada nahi|er beshi na)",
+        r"(\d+(?:\.\d+)?)\s*lakh\s*(?:tak\b|तक|পর্যন্ত|porjonto|se zyada nahi|er beshi na)",
         r"up to \1 lakh",
     ),
     (
-        r"(\d+(?:\.\d+)?)\s*crore\s*(?:tak|तक|পর্যন্ত|porjonto|se zyada nahi|er beshi na)",
+        r"(\d+(?:\.\d+)?)\s*crore\s*(?:tak\b|तक|পর্যন্ত|porjonto|se zyada nahi|er beshi na)",
         r"up to \1 crore",
     ),
     (r"बजट|বাজেট", "budget"),
