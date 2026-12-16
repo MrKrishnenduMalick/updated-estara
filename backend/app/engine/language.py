@@ -568,7 +568,7 @@ def canonical(text: str) -> str:
         flags=re.I,
     )
     t = re.sub(r"(?<![\w{_INDIC}])एकशो?(?=\s*(?:रुपये?|टাকা))", "100", t)
-    t = re.sub(r"(?:रुपये?|रुपया|रुपए|টাকা(?:র)?|taka)(?:\b|$)", "rupees", t, flags=re.I)
+    t = re.sub(r"(?:रुपये?|रुपया|रुपए|টাকা(?:র)?|\btaka\b)", "rupees", t, flags=re.I)
     # one and a half / two and a half before a money word: डेढ़, দেড়, dedh -> 1.5; ढाई, আড়াই -> 2.5
     t = re.sub(
         r"(?:डेढ़|डेढ|দেড়|\bdedh|\bderh)\s*(?=(?:करोड़|करोड|লাখ|लाख|কোটি|crore|cr|lakh|lac))",
