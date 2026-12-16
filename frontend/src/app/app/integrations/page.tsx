@@ -462,7 +462,7 @@ function Accounts({ admin, reload, tick }: { admin: boolean; reload: () => void;
   }
   return (
     <section className="card stack-s">
-      <div className="between"><h2>Vapi accounts</h2><span className="small muted">Exactly one is active. Switching does not change Vapi and does not cut off calls in progress.</span></div>
+      <div className="between"><h2>Vapi accounts</h2><span className="small muted">Exactly one is active. Remove any inactive account after its calls finish. This clears its saved credentials from ESTARA only.</span></div>
       {list.error ? <ErrorBox error={list.error} retry={list.reload} /> : !list.data ? <Loading rows={2} /> : (
         <div className="table-wrap"><table>
           <thead><tr><th>Account</th><th>Key</th><th>Assistant</th><th>Health</th><th>Calls (7 days)</th><th /></tr></thead>
@@ -477,7 +477,7 @@ function Accounts({ admin, reload, tick }: { admin: boolean; reload: () => void;
               <td className="num">{h[x.name]?.calls_7d ?? "—"}</td>
               <td style={{ textAlign: "right" }}>{admin && !x.active && <div className="row" style={{ justifyContent: "flex-end" }}>
                 <button className="btn small" disabled={!!a.busy} onClick={() => a.run("switch", `/api/admin/integrations/vapi/accounts/${x.name}/switch`, { method: "POST", json: {} }, `${x.label} is now the active account. Run Verify to read it back from Vapi.`)}>Make active</button>
-                <button className="btn small danger" disabled={!!a.busy} onClick={() => a.run("archive", `/api/admin/integrations/vapi/accounts/${x.name}/archive`, { method: "POST", json: {} }, "Account disconnected and archived.")}>Disconnect</button>
+                <button className="btn small danger" disabled={!!a.busy || x.calls_in_progress > 0} title={x.calls_in_progress > 0 ? "Wait until calls finish before removing this account" : "Remove this saved account from ESTARA"} onClick={() => a.run("archive", `/api/admin/integrations/vapi/accounts/${x.name}/archive`, { method: "POST", json: {} }, "Account removed from ESTARA. Its saved credentials have been cleared; the Vapi account and assistant remain unchanged.")}>Remove account</button>
               </div>}</td>
             </tr>))}</tbody>
         </table></div>
