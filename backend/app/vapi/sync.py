@@ -337,7 +337,7 @@ async def sync(
         ids.append(row.vapi_tool_id)
     defined = set(tool_registry.names())
     for t in remote:  # ESTARA tools that are no longer defined (only ESTARA's own)
-        if _ours(t, ours_url) and tool_registry.internal_name_for(_name(t)) not in defined:
+        if _ours(t, ours_url, known_ids) and tool_registry.internal_name_for(_name(t)) not in defined:
             if not approve_changes:
                 held["delete"].append(
                     {
