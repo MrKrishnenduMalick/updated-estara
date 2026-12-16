@@ -558,7 +558,8 @@ class VapiManager:
                 "next": (
                     "Assistant created and ESTARA tools attached."
                     if tools_ok
-                    else "Assistant created, but tool attachment needs attention. Review the sync result and run Sync tools after fixing the reported issue."
+                    else "Assistant created, but tool attachment needs attention. " 
+                    "Review the sync result and run Sync tools after fixing the reported issue."
                 ),
             }
 
@@ -631,7 +632,8 @@ class VapiManager:
                     voice_id = values.get("voice_id") or voice.get("voiceId")
                     if not voice_id:
                         raise IntegrationError(
-                            "Choose a Cartesia voice ID from Vapi Voice Library before saving the voice."
+                            "Choose a Cartesia voice ID from Vapi Voice Library " 
+                            "before saving the voice."
                         )
                     voice["provider"] = provider
                     voice["voiceId"] = voice_id
