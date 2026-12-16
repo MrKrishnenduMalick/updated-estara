@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.engine import context as C
 from app.engine import language as L
 from app.engine import understand as U
-from app.models import Call, Notification
+from app.models import BuyerPreferences, Call, Lead, Notification
 
 
 @pytest.mark.parametrize(
@@ -184,3 +184,18 @@ async def test_validator_knows_spoken_and_project_names(seeded) -> None:  # noqa
         v = V.validate(f"{name} is ready to move.", ev)
         assert not v.ok and "ready to move" in v.problems[0], name
     assert V.validate(f"{say_name(p.name)} is under construction.", ev).ok
+
+
+
+def test_corrected_search_fields_replace_only_the_corrected_value() -> None:
+    from app.vapi.tools import _merge_search_args
+
+    lead = Lead(
+        preferences=BuyerPreferences(
+            cities=["Kolkata"], localities=["New Town"], property_types=["apartment"]
+        )
+    )
+    _merge_search_args(lead, {"city": "Howrah"}, correction=True)
+    assert lead.preferences.cities == ["Howrah"]
+    assert lead.preferences.localities == ["New Town"]
+    assert lead.preferences.property_types == ["apartment"]
