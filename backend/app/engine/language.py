@@ -622,9 +622,12 @@ def update(state: dict[str, Any], text: str) -> str:
         return current
     if _language_family(detected) == _language_family(current):
         return current
-    if _language_family(current) in ("hi", "bn") and detected == "en":
-        if not _is_clear_english_turn(text):
-            return current
+    if (
+        _language_family(current) in ("hi", "bn")
+        and detected == "en"
+        and not _is_clear_english_turn(text)
+    ):
+        return current
     if current == "en" and detected in ("hinglish", "banglish"):
         words = re.findall(r"[a-z']+", ascii_digits(text or "").lower())
         cues = HINGLISH if detected == "hinglish" else BANGLISH
