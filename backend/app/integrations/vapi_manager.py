@@ -488,6 +488,19 @@ class VapiManager:
                         {"role": "system", "content": system_prompt(addendum=cfg.prompt_addendum)}
                     ],
                 },
+                # Match the approved ESTARA defaults shown in the Vapi reference:
+                # GPT-3.5 Turbo 0125 (Canada East), Gemini 2.5 Pro transcription,
+                # and Cartesia Aarti Conversationalist (Sonic 3.5).
+                "transcriber": {
+                    "provider": "google",
+                    "model": "gemini-2.5-pro",
+                    "language": "en",
+                },
+                "voice": {
+                    "provider": "cartesia",
+                    "voiceId": "9cebb910-d4b7-4a4a-85a4-12c79137724c",
+                    "model": "sonic-3",
+                },
                 "artifactPlan": {"recordingEnabled": cfg.recording_enabled},
             }
             async with await self.client() as c:
@@ -659,9 +672,9 @@ class VapiManager:
             "change": "A new assistant is created in the Vapi account and becomes the selected "
             "assistant (manage mode).",
             "impact": [
-                "It gets ESTARA's system prompt (" + PROMPT_VERSION + ") and first "
-                "message. Choose a Cartesia voice ID in Assistant settings after creation; "
-                "voice IDs are account/library-specific.",
+                "It gets ESTARA's system prompt (" + PROMPT_VERSION + "), first message, "
+                "Google Gemini 2.5 Pro transcription, and Cartesia Aarti Conversationalist "
+                "voice (Sonic 3.5).",
                 f"Recording: {'on' if cfg.recording_enabled else 'off'}.",
                 "Usage of the new assistant is billed to this Vapi account.",
             ],
