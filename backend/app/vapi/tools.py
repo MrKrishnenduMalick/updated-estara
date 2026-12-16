@@ -223,10 +223,20 @@ async def _property(
     return best if best is not None and overlap(best) >= 2 else None
 
 
-def _merge_search_args(lead: Lead, a: dict[str, Any]) -> list[str]:
+def _merge_search_args(
+    lead: Lead, a: dict[str, Any], *, correction: bool = False
+) -> list[str]:
     """Save what the caller said into their profile; returns the fields updated."""
     p = crm.prefs(lead)
     changed = []
+    # A correction replaces only the field the buyer corrected; unrelated preferences remain.
+    if correction:
+        if a.get("city"):
+            p.cities = []
+        if a.get("locality"):
+            p.localities = []
+        if a.get("property_type") in vocab.PROPERTY_TYPES:
+            p.property_types = []
     if a.get("city"):
         p.cities = sorted({*p.cities, str(a["city"]).strip().title()})
         changed.append("city")
