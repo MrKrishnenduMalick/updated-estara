@@ -208,11 +208,22 @@ async def _rows(db: AsyncSession) -> dict[str, VapiTool]:
 
 
 def _ours(t: dict[str, Any], ours_url: str) -> bool:
-    """A tool ESTARA may change: it carries the marker and points here, or (created before
-    markers existed) is a function pointing at this server."""
+    """Return true only for tools explicitly owned by ESTARA.
+
+    A matching server URL alone is not proof of ownership: another integration or a
+    manually-created Vapi tool may share this endpoint. Require both the ESTARA marker
+    in the function description and the exact ESTARA endpoint before updating/deleting.
+    Older unmarked tools are deliberately left untouched; sync can create a marked
+    replacement without risking somebody else's configuration.
+    """
     if t.get("type") != "function":
         return False
-    return (t.get("server") or {}).get("url") == ours_url
+    function = t.get("function") or {}
+    return (
+        (t.get("server") or {}).get("url") == ours_url
+        and tool_registry.is_managed(t)
+        and bool(tool_registry.internal_name_for(_name(t)))
+    )
 
 
 def _foreign_names(
