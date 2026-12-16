@@ -218,7 +218,6 @@ def _ours(t: dict[str, Any], ours_url: str) -> bool:
     """
     if t.get("type") != "function":
         return False
-    function = t.get("function") or {}
     return (
         (t.get("server") or {}).get("url") == ours_url
         and tool_registry.is_managed(t)
