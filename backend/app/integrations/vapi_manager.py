@@ -572,10 +572,14 @@ class VapiManager:
                     patch["model"] = model
                 voice = dict(current.get("voice") or {})
                 if "voice_provider" in values or "voice_id" in values:
-                    if "voice_provider" in values:
-                        voice["provider"] = values["voice_provider"]
-                    if "voice_id" in values:
-                        voice["voiceId"] = values["voice_id"]
+                    provider = values.get("voice_provider") or voice.get("provider") or "cartesia"
+                    voice_id = values.get("voice_id") or voice.get("voiceId")
+                    if not voice_id:
+                        raise IntegrationError(
+                            "Choose a Cartesia voice ID from Vapi Voice Library before saving the voice."
+                        )
+                    voice["provider"] = provider
+                    voice["voiceId"] = voice_id
                     patch["voice"] = voice
                 if "transcriber_language" in values:
                     patch["transcriber"] = dict(current.get("transcriber") or {}) | {
@@ -656,7 +660,8 @@ class VapiManager:
             "assistant (manage mode).",
             "impact": [
                 "It gets ESTARA's system prompt (" + PROMPT_VERSION + ") and first "
-                "message; voice and transcriber are Vapi's defaults.",
+                "message. Choose a Cartesia voice ID in Assistant settings after creation; "
+                "voice IDs are account/library-specific.",
                 f"Recording: {'on' if cfg.recording_enabled else 'off'}.",
                 "Usage of the new assistant is billed to this Vapi account.",
             ],
