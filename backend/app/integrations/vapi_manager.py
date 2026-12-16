@@ -488,9 +488,9 @@ class VapiManager:
                         {"role": "system", "content": system_prompt(addendum=cfg.prompt_addendum)}
                     ],
                 },
-                # Match the approved ESTARA defaults shown in the Vapi reference:
-                # GPT-3.5 Turbo 0125 (Canada East), Gemini 2.5 Pro transcription,
-                # and Cartesia Aarti Conversationalist (Sonic 3.5).
+                # Use a currently supported Vapi OpenAI model by default. Keep the selected
+                # model explicit; do not use the retired/region-suffixed GPT-3.5 ID.
+                # Transcription and voice defaults remain independently configured.
                 "transcriber": {
                     "provider": "google",
                     "model": "gemini-2.5-pro",
