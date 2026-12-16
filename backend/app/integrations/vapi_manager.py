@@ -542,7 +542,7 @@ class VapiManager:
                 sync_result
                 and not sync_result.get("failed")
                 and all(
-                    item.get("attached")
+                    item.attached
                     for item in (await self.db.scalars(select(VapiTool))).all()
                     if item.name in tool_registry.names()
                 )
