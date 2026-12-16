@@ -176,13 +176,14 @@ function Connection({ s, admin, reload }: { s: Status; admin: boolean; reload: (
 
 function ServerSettings({ s, admin, reload }: { s: Status; admin: boolean; reload: () => void }) {
   const [form, setForm] = useState({ public_base_url: s.public_base_url || "", credential_id: s.credential_id || "",
-    transfer_number: "", transfer_mode: s.transfer.mode, public_key: "", manage_prompt: s.manage_prompt });
+    transfer_number: "", clear_transfer_number: false, transfer_mode: s.transfer.mode, public_key: "", manage_prompt: s.manage_prompt });
   const a = useAction(reload);
   function save(e: FormEvent) {
     e.preventDefault();
     const body: Record<string, unknown> = { public_base_url: form.public_base_url, credential_id: form.credential_id,
       transfer_mode: form.transfer_mode, manage_prompt: form.manage_prompt };
-    if (form.transfer_number.trim()) body.transfer_number = form.transfer_number.trim();
+    if (form.clear_transfer_number) body.transfer_number = "";
+    else if (form.transfer_number.trim()) body.transfer_number = form.transfer_number.trim();
     if (form.public_key.trim()) body.public_key = form.public_key.trim();
     a.run("save", "/api/admin/integrations/vapi/settings", { method: "PUT", json: body }, "Saved. Run Sync tools to apply them to Vapi.");
   }
@@ -206,6 +207,10 @@ function ServerSettings({ s, admin, reload }: { s: Status; admin: boolean; reloa
               <input id="cr" value={form.credential_id} onChange={(e) => setForm({ ...form, credential_id: e.target.value })} placeholder="Leave empty to use the generated secret" /></div>
             <div className="field"><label htmlFor="tn">Transfer number (E.164)</label>
               <input id="tn" value={form.transfer_number} onChange={(e) => setForm({ ...form, transfer_number: e.target.value })} placeholder={s.transfer.number_set ? "Set: enter a new one to change it" : "+9198…"} /></div>
+            {s.transfer.number_set && <label className="row small" style={{ alignSelf: "end" }}>
+              <input type="checkbox" checked={form.clear_transfer_number} onChange={(e) => setForm({ ...form, clear_transfer_number: e.target.checked, transfer_number: e.target.checked ? "" : form.transfer_number })} />
+              Clear saved transfer number
+            </label>}
             <div className="field"><label htmlFor="tm">Transfer mode</label>
               <select id="tm" value={form.transfer_mode} onChange={(e) => setForm({ ...form, transfer_mode: e.target.value })}>
                 <option value="blind-transfer">Blind transfer</option>
