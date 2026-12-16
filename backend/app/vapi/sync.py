@@ -207,32 +207,37 @@ async def _rows(db: AsyncSession) -> dict[str, VapiTool]:
     return rows
 
 
-def _ours(t: dict[str, Any], ours_url: str) -> bool:
-    """Return true only for tools explicitly owned by ESTARA.
+def _ours(
+    t: dict[str, Any], ours_url: str, known_ids: set[str] | None = None
+) -> bool:
+    """Identify ESTARA-owned function tools without claiming unrelated Vapi tools.
 
-    A matching server URL alone is not proof of ownership: another integration or a
-    manually-created Vapi tool may share this endpoint. Require both the ESTARA marker
-    in the function description and the exact ESTARA endpoint before updating/deleting.
-    Older unmarked tools are deliberately left untouched; sync can create a marked
-    replacement without risking somebody else's configuration.
+    The ownership marker is the normal proof. If someone edits a managed tool in the
+    Vapi dashboard and removes that marker, the persisted VapiTool id is a second,
+    account-scoped proof of ownership. In both cases the exact ESTARA endpoint must
+    still match. Unmarked tools that merely share the endpoint remain untouched.
     """
     if t.get("type") != "function":
         return False
-    return (
-        (t.get("server") or {}).get("url") == ours_url
-        and tool_registry.is_managed(t)
+    if (t.get("server") or {}).get("url") != ours_url:
+        return False
+    return tool_registry.is_managed(t) or bool(
+        t.get("id") and known_ids and t["id"] in known_ids
     )
 
 
 def _foreign_names(
-    assistant: dict[str, Any], remote: dict[str, dict[str, Any]], ours_url: str
+    assistant: dict[str, Any],
+    remote: dict[str, dict[str, Any]],
+    ours_url: str,
+    known_ids: set[str] | None = None,
 ) -> set[str]:
     """Function names the assistant already uses for tools that are not ESTARA's."""
     model = assistant.get("model") or {}
     out = set()
     for tid in model.get("toolIds") or []:
         t = remote.get(tid)
-        if t and not _ours(t, ours_url) and _name(t):
+        if t and not _ours(t, ours_url, known_ids) and _name(t):
             out.add(_name(t))
     for t in model.get("tools") or []:
         if _name(t):
@@ -241,14 +246,17 @@ def _foreign_names(
 
 
 def _plan_names(
-    remote_list: list[dict[str, Any]], assistant: dict[str, Any], ours_url: str
+    remote_list: list[dict[str, Any]],
+    assistant: dict[str, Any],
+    ours_url: str,
+    known_ids: set[str] | None = None,
 ) -> tuple[dict[str, str], dict[str, dict[str, Any]], list[dict[str, str]]]:
     """For each registry tool: the Vapi name to use and ESTARA's existing copy (if any)."""
     remote = {t["id"]: t for t in remote_list if t.get("id")}
-    foreign = _foreign_names(assistant, remote, ours_url)
+    foreign = _foreign_names(assistant, remote, ours_url, known_ids)
     ours: dict[str, dict[str, Any]] = {}
     for t in remote_list:
-        if _ours(t, ours_url):
+        if _ours(t, ours_url, known_ids):
             internal = tool_registry.internal_name_for(_name(t))
             if internal and (internal not in ours or tool_registry.is_managed(t)):
                 ours[internal] = t
@@ -287,9 +295,10 @@ async def sync(
     remote = await client.list_tools()
     ours_url = cfg.base_url() + TOOLS_PATH
     assistant = await client.get_assistant(cfg.assistant_id)
-    names, by_internal, renamed = _plan_names(remote, assistant, ours_url)
-    bodies = tool_bodies(cfg, names)
     rows = await _rows(db)
+    known_ids = {r.vapi_tool_id for r in rows.values() if r.vapi_tool_id}
+    names, by_internal, renamed = _plan_names(remote, assistant, ours_url, known_ids)
+    bodies = tool_bodies(cfg, names)
     created, updated, unchanged, deleted, failed = [], [], [], [], []
     held: dict[str, list[dict[str, Any]]] = {"update": [], "delete": []}
     ids: list[str] = []
@@ -351,7 +360,9 @@ async def sync(
     if cfg.transfer_enabled:
         transfer_id = await _transfer_tool(client, remote, cfg)
         ids.append(transfer_id)
-    note = await attach(client, ids, cfg, managed_ids=_managed_ids(remote, ours_url, cfg))
+    note = await attach(
+        client, ids, cfg, managed_ids=_managed_ids(remote, ours_url, cfg, known_ids)
+    )
     assistant = await client.get_assistant(cfg.assistant_id)
     attached_now = set((assistant.get("model") or {}).get("toolIds") or [])
     for name in defined:
@@ -412,10 +423,19 @@ async def _transfer_tool(client: VapiAPI, remote: list[dict[str, Any]], cfg: Vap
     return made["id"]
 
 
-def _managed_ids(remote: list[dict[str, Any]], ours_url: str, cfg: VapiConfig) -> set[str]:
+def _managed_ids(
+    remote: list[dict[str, Any]],
+    ours_url: str,
+    cfg: VapiConfig,
+    known_ids: set[str] | None = None,
+) -> set[str]:
     """Tool ids ESTARA owns on the assistant (replaced on every sync). Anything else the
     administrator attached in Vapi is left in place."""
-    out = {t["id"] for t in remote if _ours(t, ours_url) or t.get("type") == "endCall"}
+    out = {
+        t["id"]
+        for t in remote
+        if _ours(t, ours_url, known_ids) or t.get("type") == "endCall"
+    }
     for t in remote:
         if t.get("type") == "transferCall" and cfg.transfer_number in {
             d.get("number") for d in t.get("destinations") or []
@@ -523,9 +543,12 @@ async def verify(
     remote_list = await client.list_tools()
     ours_url = cfg.base_url() + TOOLS_PATH
     assistant = await client.get_assistant(cfg.assistant_id)
-    names, by_internal, _renamed = _plan_names(remote_list, assistant, ours_url)
     attached = set((assistant.get("model") or {}).get("toolIds") or [])
     rows = await _rows(db)
+    known_ids = {r.vapi_tool_id for r in rows.values() if r.vapi_tool_id}
+    names, by_internal, _renamed = _plan_names(
+        remote_list, assistant, ours_url, known_ids
+    )
     report, ok_all = [], True
     for body in tool_bodies(cfg, names):
         name = body["_internal"]
