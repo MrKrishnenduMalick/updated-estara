@@ -559,7 +559,7 @@ def canonical(text: str) -> str:
     number_pattern = "|".join(
         re.escape(word) for word in sorted(number_words, key=len, reverse=True)
     )
-    unit_pattern = r"(?:करोड़|करोड|কোটি|crores?|cr|लाख|লাখ|lakhs?|lacs?|lac)(?![\\w])"
+    unit_pattern = r"(?:करोड़|करोड|কোটি|crores?|cr|लाख|লাখ|lakhs?|lacs?|lac)(?![\w])"
     t = re.sub(
         rf"(?<![\w{_INDIC}])({number_pattern})\s*({unit_pattern})",
         lambda m: f"{number_words[m.group(1).lower()]} "
@@ -568,7 +568,7 @@ def canonical(text: str) -> str:
         flags=re.I,
     )
     t = re.sub(r"(?<![\w{_INDIC}])एकशो?(?=\s*(?:रुपये?|टাকা))", "100", t)
-    t = re.sub(r"(?:रुपये?|रुपया|रुपए|টাকা(?:র)?|taka)\\b?", "rupees", t, flags=re.I)
+    t = re.sub(r"(?:रुपये?|रुपया|रुपए|টাকা(?:র)?|taka)(?:\b|$)", "rupees", t, flags=re.I)
     # one and a half / two and a half before a money word: डेढ़, দেড়, dedh -> 1.5; ढाई, আড়াই -> 2.5
     t = re.sub(
         r"(?:डेढ़|डेढ|দেড়|\bdedh|\bderh)\s*(?=(?:करोड़|करोड|লাখ|लाख|কোটি|crore|cr|lakh|lac))",
