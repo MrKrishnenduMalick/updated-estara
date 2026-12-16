@@ -184,7 +184,7 @@ async def select_assistant(body: SelectIn, request: Request, db: Db, user: Admin
 class CreateIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     model_provider: str = Field("openai", max_length=40)
-    model: str = Field("gpt-3.5-turbo-0125:canadaeast", max_length=80)
+    model: str = Field("gpt-4.1", max_length=80)
     confirm: bool = False
 
 
