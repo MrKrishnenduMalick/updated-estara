@@ -1,4 +1,7 @@
-"""Tool sync and verify against a stand-in Vapi API: managed tools sync safely and drift is detected."""
+"""Tool sync and verify against a stand-in Vapi API.
+
+Managed tools sync safely and drift is detected.
+"""
 
 import json
 import os
