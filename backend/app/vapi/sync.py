@@ -221,7 +221,6 @@ def _ours(t: dict[str, Any], ours_url: str) -> bool:
     return (
         (t.get("server") or {}).get("url") == ours_url
         and tool_registry.is_managed(t)
-        and bool(tool_registry.internal_name_for(_name(t)))
     )
 
 
