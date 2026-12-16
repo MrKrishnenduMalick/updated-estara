@@ -494,7 +494,7 @@ class VapiManager:
                 "transcriber": {
                     "provider": "google",
                     "model": "gemini-2.5-pro",
-                    "language": "en",
+                    "language": "English",
                 },
                 "voice": {
                     "provider": "cartesia",
