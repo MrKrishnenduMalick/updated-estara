@@ -24,9 +24,10 @@ type Status = {
   last_error: string | null; connected_at: string | null;
   editable: Record<string, string>; managed_elsewhere: Record<string, string>;
 };
-type Assistant = { id: string; name: string; model: string; voice: string; tools: number; updated_at: string | null; selected: boolean };
+type Assistant = { id: string; name: string; model: string; voice: string; tools: number; updated_at: string | null; latest_version: string | null; selected: boolean };
 type AssistantView = {
-  id: string; settings: Record<string, string | number | null>; first_message: string | null;
+  id: string; created_at: string | null; updated_at: string | null; latest_version: string | null;
+  settings: Record<string, string | number | null>; first_message: string | null;
   system_prompt_preview: string; prompt_is_estara: boolean; prompt_addendum: string; stored_first_message: string;
   server_url: string | null; server_auth: string; server_messages: string[]; tool_ids: string[];
   max_duration_seconds: number | null; recording_enabled: boolean;
@@ -302,7 +303,26 @@ function AssistantConfig({ s, admin }: { s: Status; admin: boolean }) {
   }
   return (
     <section className="card stack-s">
-      <h2>Assistant settings</h2>
+      <div className="between">
+        <h2>Assistant settings</h2>
+        <div className="row">
+          <button className="btn small" disabled={cfg.loading} onClick={() => cfg.reload()}>{cfg.loading ? "Checking…" : "Refresh Vapi status"}</button>
+          <a className="btn small" href={`https://dashboard.vapi.ai/assistants/${encodeURIComponent(c.id)}`} target="_blank" rel="noreferrer">Open in Vapi</a>
+        </div>
+      </div>
+      <div className="notice stack-s">
+        <div className="between">
+          <strong>Publishing status</strong>
+          {c.latest_version ? <Badge tone="ok">Published · {c.latest_version}</Badge> : <Badge tone="brass">No published version reported</Badge>}
+        </div>
+        <div className="small muted">
+          {c.latest_version
+            ? "Vapi reports this as the latest published version. Draft changes are managed in Vapi; refresh here after publishing to read the latest version."
+            : "Vapi has not reported a published version for this assistant yet. Open it in Vapi to review and publish its draft."}
+        </div>
+        <div className="tiny muted">Last modified in Vapi: {c.updated_at ? when(c.updated_at) : "Not reported"}</div>
+        <div className="tiny muted">ESTARA reads the published version from Vapi. Vapi does not currently expose a documented public publish action, so publishing remains in Vapi.</div>
+      </div>
       <div className="kv small">
         <span className="muted">System prompt</span><span>{c.prompt_is_estara ? `ESTARA's (${s.prompt_version})` : "Not ESTARA's yet: run Sync tools"}</span>
         <span className="muted">Server URL</span><span><code>{c.server_url || "not set"}</code> ({c.server_auth})</span>
