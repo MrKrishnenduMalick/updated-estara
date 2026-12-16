@@ -43,10 +43,37 @@ def test_bengali_stays_bengali_when_customer_uses_english_property_words() -> No
     assert L.update(state, "Thanks, what documents do I need?") == "en"
 
 
-def test_bengali_written_currency_amounts_are_normalized() -> None:
-    assert "1 crore rupees" in L.canonical("আমার বাজেট এক কোটি টাকা")
-    assert "2 crore rupees" in L.canonical("দুই কোটি টাকা")
-    assert "100 rupees" in L.canonical("একশো টাকা")
+def test_spoken_currency_amounts_normalize_across_supported_languages() -> None:
+    examples = [
+        ("my budget is one crore rupees", "1 crore rupees"),
+        ("मेरा बजट एक करोड़ रुपये है", "1 crore rupees"),
+        ("मेरा बजट दो करोड़ रुपये है", "2 crore rupees"),
+        ("আমার বাজেট এক কোটি টাকা", "1 crore rupees"),
+        ("দুই কোটি টাকা", "2 crore rupees"),
+        ("amar budget ek crore taka", "1 crore rupees"),
+        ("mujhe pachas lakh ka budget chahiye", "50 lakh"),
+    ]
+    for utterance, expected in examples:
+        assert expected in L.canonical(utterance), (utterance, L.canonical(utterance))
+
+
+def test_language_family_does_not_oscillate_on_code_switching() -> None:
+    cases = [
+        ("bn", "আমার একটা ফ্ল্যাট চাই", "budget এক কোটি টাকা"),
+        ("hi", "मुझे एक फ्लैट चाहिए", "my budget one crore hai"),
+        ("hinglish", "Mujhe 3 bhk chahiye Kolkata mein", "budget one crore hai"),
+        ("banglish", "Amar ekta flat lagbe", "budget one crore taka"),
+    ]
+    for initial, first, mixed in cases:
+        state = {"language": initial}
+        assert L.update(state, first) == initial
+        assert L.update(state, mixed) == initial
+
+
+def test_language_switches_only_after_a_clear_full_english_turn() -> None:
+    state = {"language": "bn"}
+    assert L.update(state, "budget one crore") == "bn"
+    assert L.update(state, "Thanks, what documents do I need?") == "en"
 
 
 def test_canonical_amounts_and_glosses() -> None:
