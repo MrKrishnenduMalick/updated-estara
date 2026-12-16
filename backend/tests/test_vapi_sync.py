@@ -108,7 +108,7 @@ async def test_sync_creates_attaches_and_verifies(seeded, vapi_env) -> None:  # 
     assert out["deleted"] == [] and "old" in fake.tools
     assert [x["tool"] for x in out["needs_approval"]["delete"]] == ["retired_tool"]
     approved = await sync.sync(seeded, client, approve_changes=True)
-    assert approved["deleted"] == ["retired_tool"] and "old" in fake.tools
+    assert approved["deleted"] == ["retired_tool"] and "old" not in fake.tools
     assert {"foreign", "unmanaged-same-endpoint"} <= set(fake.tools)
     model = fake.assistant["model"]
     assert model["provider"] == "openai" and model["model"] == "gpt-4.1-mini"  # kept
