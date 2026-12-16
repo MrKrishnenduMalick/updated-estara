@@ -946,6 +946,7 @@ def _assistant_card(a: dict[str, Any], selected: str | None) -> dict[str, Any]:
         "voice": f"{voice.get('provider', '?')} / {voice.get('voiceId', '?')}",
         "tools": len(model.get("toolIds") or []),
         "updated_at": a.get("updatedAt"),
+        "latest_version": a.get("latestVersion"),
         "selected": a.get("id") == selected,
     }
 
@@ -972,6 +973,9 @@ def _assistant_view(a: dict[str, Any], cfg: vapi_sync.VapiConfig) -> dict[str, A
     server = a.get("server") or {}
     return {
         "id": a.get("id"),
+        "created_at": a.get("createdAt"),
+        "updated_at": a.get("updatedAt"),
+        "latest_version": a.get("latestVersion"),
         "settings": _flat(a),
         "first_message": a.get("firstMessage"),
         "system_prompt_preview": prompt[:1200],
