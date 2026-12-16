@@ -195,17 +195,24 @@ async def ensure_people(db: AsyncSession) -> list[str]:
     if admin_pw is None and s.environment != "production":
         admin_pw = s.demo_password.get_secret_value()
     admin = await db.scalar(select(TeamMember).where(TeamMember.email == s.seed_admin_email))
-    if admin is None and admin_pw:
-        db.add(
-            TeamMember(
-                email=s.seed_admin_email.lower(),
-                full_name="Estara Owner",
-                role="admin",
-                title="Owner",
-                password_hash=hash_password(admin_pw),
+    if admin_pw:
+        if admin is None:
+            db.add(
+                TeamMember(
+                    email=s.seed_admin_email.lower(),
+                    full_name="Estara Owner",
+                    role="admin",
+                    title="Owner",
+                    password_hash=hash_password(admin_pw),
+                )
             )
-        )
-        notes.append(f"admin {s.seed_admin_email} created")
+            notes.append(f"admin {s.seed_admin_email} created")
+        else:
+            # The seed password is the deployment-controlled recovery credential.
+            # Updating this single account does not reset or delete any other data.
+            admin.password_hash = hash_password(admin_pw)
+            admin.active = True
+            notes.append(f"admin {s.seed_admin_email} password synchronized")
     elif admin is None:
         notes.append("SEED_ADMIN_PASSWORD is not set: no admin sign-in created")
     if s.demo_mode:
