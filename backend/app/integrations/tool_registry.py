@@ -36,9 +36,11 @@ class ToolSpec:
 
 
 # Ownership (pattern from the Adamas project): every tool ESTARA creates in Vapi ends its
-# description with this marker. Sync only ever changes or removes tools that carry it (or, for
-# tools created before markers existed, that point at this server). If the assistant already
-# has an unrelated tool with the same function name, ESTARA's copy is created as estara_<name>.
+# description with this marker. Sync changes or removes a tool only when this marker AND the
+# exact ESTARA webhook endpoint match. Older unmarked tools are intentionally left untouched;
+# this avoids claiming ownership of manually-created or third-party tools. If the assistant
+# already has an unrelated tool with the same function name, ESTARA's copy is created as
+# estara_<name>.
 OWNERSHIP_MARKER = "[ESTARA-managed tool"
 CONFLICT_PREFIX = "estara_"
 
