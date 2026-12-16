@@ -170,7 +170,7 @@ async def remember(t: Turn, lead: Lead, f: dict[str, Any]) -> tuple[Lead, list[s
         # "my budget is 1 crore" restates the amount; it does not loosen an earlier "maximum".
         args.pop("budget_type")
     if args:
-        T._merge_search_args(lead, args)
+        T._merge_search_args(lead, args, correction=bool(f.get("correction")))
     if f.get("stretch_percent"):
         p.stretch_pct = int(f["stretch_percent"])
         if p.budget_type in (None, "preferred"):
